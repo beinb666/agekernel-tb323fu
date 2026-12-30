@@ -50,7 +50,8 @@ The workflow runs on `workflow_dispatch` and on pushes touching the TB323FU
 platform, inputs, helper, Makefile, or workflow. It:
 
 1. installs stable Rust with the `aarch64-unknown-none` target;
-2. installs `gcc-aarch64-linux-gnu` and binutils as the cross toolchain;
+2. installs Android NDK r27d and puts its Clang, `ld.lld`, and `llvm-objcopy`
+   on `PATH` (GCC out-of-line atomics cannot link the freestanding inner shell);
 3. synthesizes a 100,663,296-byte boot v4 template from `boot_header.bin`;
 4. reassembles `dist/tb323fu/kernel` from parts and verifies its SHA-256;
 5. builds with `PLATFORM=tb323fu AGE_FAILOVER=1`;
