@@ -1,0 +1,8 @@
+{
+  "name": "memtest.roundtrip",
+  "uuid": "b7c9c3a0-51a2-44d9-9a2e-0a2f6d4c9d31",
+  "build_hash": "auto",
+  "capabilities": 17,
+  "watchdog_timeout_ns": 2000000000,
+  "flags": 0
+}

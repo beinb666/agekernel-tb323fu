@@ -1,0 +1,8 @@
+{
+  "name": "age.hook.service-demo",
+  "uuid": "710e6513-286a-4f6d-a912-1a9c23f4b001",
+  "build_hash": "auto",
+  "capabilities": 3,
+  "watchdog_timeout_ns": 2000000000,
+  "flags": 0
+}

@@ -1,0 +1,114 @@
+name: Build AGE for TB323FU
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-tb323fu.yml"
+      - "platforms/tb323fu.mk"
+      - "dist/tb323fu/**"
+      - "scripts/make_boot_template.py"
+      - "Makefile"
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Build and verify TB323FU boot image
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+
+      - name: Reassemble and verify stock kernel
+        run: |
+          set -euxo pipefail
+          cat dist/tb323fu/kernel.parts/kernel.part* > dist/tb323fu/kernel
+          test "$(wc -c < dist/tb323fu/kernel)" -eq 42097152
+          echo "bb251454c689ad55ab4fad6580ffffc6eb47f8ca6414e70b617b4d95c3bec69c  dist/tb323fu/kernel" | sha256sum -c -
+
+      - name: Install Rust bare-metal target
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-unknown-none
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Install AArch64 cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc --version | head -n 1
+          aarch64-linux-gnu-ld --version | head -n 1
+
+      - name: Build synthetic boot v4 template
+        run: |
+          python3 scripts/make_boot_template.py \
+            --header dist/tb323fu/boot_header.bin \
+            --output dist/tb323fu/boot_template.img \
+            --partition-size 100663296
+
+      - name: Build AGE firmware and boot images
+        run: |
+          set -euxo pipefail
+          make PLATFORM=tb323fu AGE_FAILOVER=1 -j"$(nproc)" all
+          make PLATFORM=tb323fu AGE_FAILOVER=1 verify layout-check
+          make PLATFORM=tb323fu AGE_FAILOVER=1 unsigned-boot \
+            BOOT_TEMPLATE=dist/tb323fu/boot_template.img \
+            BOOT_OUTPUT=dist/tb323fu/boot_tb323fu_age_failover.img
+          make PLATFORM=tb323fu AGE_FAILOVER=1 unsigned-boot \
+            BOOT_TEMPLATE=dist/tb323fu/boot_template.img \
+            BOOT_OUTPUT=dist/tb323fu/boot_tb323fu_age_failover_padded.img \
+            BOOT_PAD_TO_TEMPLATE=1
+          ls -l arrogance_firmware.bin dist/tb323fu/boot_tb323fu_age_failover*.img
+          sha256sum arrogance_firmware.bin dist/tb323fu/boot_tb323fu_age_failover*.img \
+            > dist/tb323fu/SHA256SUMS.firmware
+
+      - name: Build Android host tools
+        run: |
+          set -euxo pipefail
+          NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [ -z "$NDK" ] || [ ! -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang" ]; then
+            NDK="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
+          test -x "$CC"
+          "$CC" -O2 -static -s -Wall -Wextra \
+            -o dist/tb323fu/age_bridge host/age-ring/age_bridge.c
+          "$CC" -O2 -static -s -Wall -Wextra \
+            -o dist/tb323fu/age_load host/age-ring/age_load.c
+          file dist/tb323fu/age_bridge dist/tb323fu/age_load
+          sha256sum dist/tb323fu/age_bridge dist/tb323fu/age_load \
+            > dist/tb323fu/SHA256SUMS.host
+
+      - name: Write build summary
+        run: |
+          {
+            echo "## AGE TB323FU build"
+            echo
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Layout: kernel 0x10000000 at 0xc7800000; AGE 0x03e00000 at 0xcb800000; module heap 0x1c000000 at 0x8c0000000"
+            echo
+            echo '```text'
+            cat dist/tb323fu/SHA256SUMS.firmware dist/tb323fu/SHA256SUMS.host
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload boot images and tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: age-tb323fu-failover
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/tb323fu/boot_tb323fu_age_failover_padded.img
+            dist/tb323fu/boot_tb323fu_age_failover.img
+            arrogance_firmware.bin
+            dist/tb323fu/age_bridge
+            dist/tb323fu/age_load
+            dist/tb323fu/SHA256SUMS.firmware
+            dist/tb323fu/SHA256SUMS.host

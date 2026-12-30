@@ -1,0 +1,60 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.o
+*.elf
+*.d
+
+/analysis/
+/dist/
+/arrogance_firmware.bin
+/arrogance_boot.img
+/inner_shell.bin
+/outer_shell.bin
+/size_header.bin
+
+/examples/xox/minimal/module.xox
+/examples/xox/minimal/module.signed.xox
+/examples/xox/minimal/signing.bin
+/examples/xox/minimal/text.bin
+/examples/xox/diagnostic/module.xox
+/examples/xox/diagnostic/module.signed.xox
+/examples/xox/diagnostic/signing.bin
+/examples/xox/diagnostic/profile.bin
+
+/rust/memory/target/
+
+# 模块示例产物
+/examples/xox/*/module.xox
+/examples/xox/*/module.signed.xox
+/examples/xox/*/signing.bin
+/examples/xox/*/text.bin
+/examples/xox/*/entry.o
+/examples/xox/*/entry.d
+/examples/xox/*/module.elf
+
+# AGE 密钥已移除，不再需要
+/keys/
+/age_public_key.o
+
+# 控制端产物
+/build/age-apk/
+/build/age-apk-debug.keystore
+
+# 本地/厂商产物：不随仓库分发
+/kernel
+/images/
+/abl/
+/gunyah/
+/nxhyp-rooT/
+/metadata/
+/*.img
+
+# 本地备份与构建产物
+/.git.bootloader-backup/
+/.build/
+/.github/
+/host/android-agent/
+/host/linux-6.12/lkm/
+/host/pkvm-el2/
+/图标.jpg

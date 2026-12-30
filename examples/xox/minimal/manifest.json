@@ -1,0 +1,8 @@
+{
+  "name": "minimal.heartbeat",
+  "uuid": "1d384958-215d-4ac7-82e6-01c3af0b8f44",
+  "build_hash": "auto",
+  "capabilities": 0,
+  "watchdog_timeout_ns": 1000000000,
+  "flags": 0
+}

@@ -1,0 +1,8 @@
+{
+  "name": "age.api.diagnostic",
+  "uuid": "a5b2f970-7d67-4cc6-8bd8-bfc1aee76289",
+  "build_hash": "auto",
+  "capabilities": 0,
+  "watchdog_timeout_ns": 2000000000,
+  "flags": 0
+}

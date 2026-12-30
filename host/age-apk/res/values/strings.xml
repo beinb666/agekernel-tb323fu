@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">AGE</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_modules">Modules</string>
+    <string name="nav_apis">API</string>
+
+    <string name="state_running">AGE running</string>
+    <string name="state_disconnected">AGE not connected</string>
+
+    <string name="label_abi">ABI</string>
+    <string name="label_generation">Boot generation</string>
+    <string name="label_cpu">Resident CPU</string>
+    <string name="label_modules">Loaded modules</string>
+
+    <string name="card_memory">Memory</string>
+    <string name="label_arena">Arena</string>
+    <string name="label_xox_pool">XOX pool</string>
+    <string name="label_module_heap">Module heap</string>
+
+    <string name="card_channel">Control channel</string>
+    <string name="label_root">root</string>
+    <string name="label_bridge">bridge</string>
+    <string name="value_granted">granted</string>
+    <string name="value_denied">denied</string>
+    <string name="value_deployed">deployed</string>
+    <string name="value_missing">missing</string>
+    <string name="action_deploy">Deploy bridge</string>
+    <string name="action_refresh">Refresh</string>
+
+    <string name="modules_empty">No modules loaded</string>
+    <string name="action_uninstall">Uninstall</string>
+    <string name="fab_install">Install and run</string>
+    <string name="stored_modules">Stored modules: %1$d</string>
+    <string name="action_restore">Reload all</string>
+    <string name="restore_hint">Stored modules are reloaded automatically after AGE restarts.</string>
+
+    <string name="api_native">Native API</string>
+    <string name="api_xox">XOX runtime API</string>
+    <string name="api_provided">Module provided API</string>
+    <string name="api_count">%1$s: %2$d</string>
+    <string name="state_effective">effective</string>
+    <string name="state_inactive">inactive</string>
+    <string name="state_error">error</string>
+    <string name="action_export">Export API doc</string>
+    <string name="export_done">Saved to %1$s</string>
+    <string name="api_none">No module publishes an API</string>
+
+    <string name="upload_failed">Upload failed</string>
+    <string name="uninstall_failed">Uninstall failed</string>
+    <string name="deploy_failed">Deploy failed</string>
+    <string name="root_denied">root access denied</string>
+    <string name="not_connected">AGE not connected</string>
+</resources>
