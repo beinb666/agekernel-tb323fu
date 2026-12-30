@@ -86,9 +86,9 @@ jobs:
           fi
           CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
           test -x "$CC"
-          "$CC" -O2 -static -s -Wall -Wextra \
+          "$CC" -O2 -static -s -Wall -Wextra -Iinclude \
             -o dist/tb323fu/age_bridge host/age-ring/age_bridge.c
-          "$CC" -O2 -static -s -Wall -Wextra \
+          "$CC" -O2 -static -s -Wall -Wextra -Iinclude \
             -o dist/tb323fu/age_load host/age-ring/age_load.c
           file dist/tb323fu/age_bridge dist/tb323fu/age_load
           sha256sum dist/tb323fu/age_bridge dist/tb323fu/age_load \
