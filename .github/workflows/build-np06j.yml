@@ -1,0 +1,121 @@
+name: Build AGE for NP06J (White Fox 5)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-np06j.yml"
+      - "platforms/np06j.mk"
+      - "dist/np06j/**"
+      - "scripts/make_boot_template.py"
+      - "Makefile"
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Build and verify NP06J boot image
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Reassemble and verify NP06J stock kernel
+        run: |
+          set -euxo pipefail
+          cat dist/np06j/kernel.parts/kernel.part* > dist/np06j/kernel
+          test "$(wc -c < dist/np06j/kernel)" -eq 39954944
+          echo "c77d542d1620dc3d2fb94e1eaecc7384fb1884615e6d03f5a7b6a9c525fe335d  dist/np06j/kernel" | sha256sum -c -
+
+      - name: Install Rust bare-metal target
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-unknown-none
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Set up Android NDK r27d
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27d
+          add-to-path: true
+
+      - name: Build synthetic boot v4 template
+        run: |
+          python3 scripts/make_boot_template.py \
+            --header dist/np06j/boot_header.bin \
+            --output dist/np06j/boot_template.img \
+            --partition-size 100663296
+
+      - name: Build AGE firmware and NP06J boot images
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -euxo pipefail
+          NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$NDK_BIN:$PATH"
+          command -v clang
+          command -v ld.lld
+          command -v llvm-objcopy
+          clang --version | head -n 1
+          make PLATFORM=np06j AGE_FAILOVER=1 -j"$(nproc)" all
+          make PLATFORM=np06j AGE_FAILOVER=1 verify layout-check
+          make PLATFORM=np06j AGE_FAILOVER=1 unsigned-boot \
+            BOOT_TEMPLATE=dist/np06j/boot_template.img \
+            BOOT_OUTPUT=dist/np06j/boot_np06j_age_failover.img
+          make PLATFORM=np06j AGE_FAILOVER=1 unsigned-boot \
+            BOOT_TEMPLATE=dist/np06j/boot_template.img \
+            BOOT_OUTPUT=dist/np06j/boot_np06j_age_failover_padded.img \
+            BOOT_PAD_TO_TEMPLATE=1
+          ls -l arrogance_firmware.bin dist/np06j/boot_np06j_age_failover*.img
+          sha256sum arrogance_firmware.bin dist/np06j/boot_np06j_age_failover*.img \
+            > dist/np06j/SHA256SUMS.firmware
+
+      - name: Build Android host tools
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -euxo pipefail
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
+          test -x "$CC"
+          "$CC" -O2 -static -s -Wall -Wextra -Iinclude \
+            -o dist/np06j/age_bridge host/age-ring/age_bridge.c
+          "$CC" -O2 -static -s -Wall -Wextra -Iinclude \
+            -o dist/np06j/age_load host/age-ring/age_load.c
+          file dist/np06j/age_bridge dist/np06j/age_load
+          sha256sum dist/np06j/age_bridge dist/np06j/age_load \
+            > dist/np06j/SHA256SUMS.host
+
+      - name: Write build summary
+        run: |
+          {
+            echo "## AGE NP06J White Fox 5 build"
+            echo
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Base DTB: vendor_boot CanoeP v2 index 12 (live ro.boot.dtb_idx=12)"
+            echo "- Layout: kernel 0x10000000 at 0xc7800000; AGE 0x03e00000 at 0xcb800000; module heap 0x1c000000 at 0x8c0000000"
+            echo
+            echo '```text'
+            cat dist/np06j/SHA256SUMS.firmware dist/np06j/SHA256SUMS.host
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload NP06J boot images and tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: age-np06j-failover
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/np06j/boot_np06j_age_failover_padded.img
+            dist/np06j/boot_np06j_age_failover.img
+            arrogance_firmware.bin
+            dist/np06j/age_bridge
+            dist/np06j/age_load
+            dist/np06j/SHA256SUMS.firmware
+            dist/np06j/SHA256SUMS.host
